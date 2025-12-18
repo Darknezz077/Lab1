@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Рисование креста на изображении</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; padding: 20px; }
+        .container { max-width: 1200px; }
+        .image-box {
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 10px;
+            background: white;
+            margin-bottom: 20px;
+        }
+        .image-box img { max-width: 100%; height: auto; max-height: 300px; }
+        .plot-box img { max-width: 100%; height: auto; }
+        .color-preview {
+            width: 30px;
+            height: 30px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+        .cross-info {
+            background-color: #e9ecef;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .cross-type {
+            font-weight: bold;
+            margin-top: 5px;
+        }
+        .g-recaptcha {
+            margin: 15px 0;
+        }
+    </style>
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+</head>
+<body>
+    <div class="container">
+        <h1 class="mb-4">Рисование креста на изображении</h1>
+
+        <!-- Форма -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {{ form.hidden_tag() }}
+
+                    <!-- Загрузка файла -->
+                    <div class="mb-3">
+                        <label class="form-label">Загрузите изображение</label>
+                        {{ form.image(class="form-control") }}
+                        {% if form.image.errors %}
+                            <div class="text-danger">
+                                {% for error in form.image.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Выбор типа креста -->
+                    <div class="mb-3">
+                        <label class="form-label">Тип креста</label>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="direction"
+                                           id="vertical" value="vertical" checked>
+                                    <label class="form-check-label" for="vertical">
+                                        <div class="cross-type">Вертикальный крест</div>
+                                        <small>• Полная вертикальная линия по центру<br>
+                                               • Горизонтальная линия длиной 1/4 ширины</small>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="direction"
+                                           id="horizontal" value="horizontal">
+                                    <label class="form-check-label" for="horizontal">
+                                        <div class="cross-type">Горизонтальный крест</div>
+                                        <small>• Полная горизонтальная линия по центру<br>
+                                               • Вертикальная линия длиной 1/4 высоты</small>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Выбор цвета -->
+                    <div class="mb-3">
+                        <label class="form-label">Цвет креста</label>
+                        <div class="d-flex align-items-center">
+                            <input type="color" class="form-control form-control-color"
+                                   name="color" value="#FF5733" style="width: 60px; height: 38px;">
+                            <div class="color-preview ms-2" id="colorPreview" style="background-color: #FF5733;"></div>
+                            <span class="ms-2" id="colorValue">#FF5733</span>
+                        </div>
+                    </div>
+
+                    <!-- Выбор толщины -->
+                    <div class="mb-3">
+                        <label class="form-label">Толщина линии: <span id="thicknessValue">3</span> px</label>
+                        <input type="range" class="form-range" name="thickness"
+                               min="1" max="10" value="3" id="thickness">
+                        <div class="d-flex justify-content-between">
+                            <small>1 px</small>
+                            <small>10 px</small>
+                        </div>
+                    </div>
+
+                    <!-- Google reCAPTCHA -->
+                    <div class="mb-3">
+                        <div class="g-recaptcha" data-sitekey="{{ config.RECAPTCHA_PUBLIC_KEY }}"></div>
+                        {% if form.recaptcha.errors %}
+                            <div class="text-danger">
+                                <small>Пожалуйста, подтвердите, что вы не робот</small>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg">Нарисовать крест</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Результаты -->
+        {% if result_data %}
+        <div class="card">
+            <div class="card-body">
+                <h4>Результат обработки</h4>
+
+                <!-- Информация о параметрах -->
+                <div class="cross-info mb-4">
+                    <strong>Использованные параметры:</strong><br>
+                    • Цвет: <span style="color: {{ result_data.color_hex }}">{{ result_data.color_hex }}</span><br>
+                    • Толщина: {{ result_data.thickness }} пикселей<br>
+                    • Тип: {% if result_data.direction == 'vertical' %}вертикальный крест{% else %}горизонтальный крест{% endif %}<br>
+                    <div class="mt-2">
+                        <small>{{ result_data.cross_info }}</small>
+                    </div>
+                </div>
+
+                <!-- Изображение с результатом -->
+                <div class="mb-4">
+                    <h5>Изображение с крестом:</h5>
+                    <div class="image-box">
+                        <img src="{{ url_for('get_image', filename=result_data.image) }}"
+                             alt="Изображение с крестом" class="img-fluid">
+                    </div>
+                </div>
+
+                <!-- Графики распределения цветов -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h5>Распределение цветов исходного изображения</h5>
+                        <div class="plot-box">
+                            <img src="data:image/png;base64,{{ result_data.original_plot }}"
+                                 alt="График распределения цветов исходного изображения" class="img-fluid">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>Распределение цветов изображения с крестом</h5>
+                        <div class="plot-box">
+                            <img src="data:image/png;base64,{{ result_data.result_plot }}"
+                                 alt="График распределения цветов изображения с крестом" class="img-fluid">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        // Обновление предпросмотра цвета
+        const colorInput = document.querySelector('input[name="color"]');
+        const colorPreview = document.getElementById('colorPreview');
+        const colorValue = document.getElementById('colorValue');
+
+        colorInput.addEventListener('input', function() {
+            colorPreview.style.backgroundColor = this.value;
+            colorValue.textContent = this.value;
+        });
+
+        // Обновление значения толщины
+        const thicknessInput = document.getElementById('thickness');
+        const thicknessValue = document.getElementById('thicknessValue');
+
+        thicknessInput.addEventListener('input', function() {
+            thicknessValue.textContent = this.value;
+        });
+    </script>
+</body>
+</html>

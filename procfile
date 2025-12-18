@@ -1,0 +1,1 @@
+web: cd flaskapp && gunicorn wsgi:app
